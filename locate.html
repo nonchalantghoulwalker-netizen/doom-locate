@@ -1,0 +1,2501 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NexusVault — Modern File Manager & Productivity Platform</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'system-ui', 'sans-serif'],
+          mono: ['JetBrains Mono', 'monospace'],
+        },
+        colors: {
+          bg: { 950: '#05060a', 900: '#0a0b12', 800: '#11131c', 700: '#1a1d2b', 600: '#252938' },
+          accent: { purple: '#8b5cf6', cyan: '#06b6d4', blue: '#3b82f6', pink: '#ec4899' },
+        },
+        animation: {
+          'glow': 'glow 3s ease-in-out infinite alternate',
+          'shimmer': 'shimmer 2s linear infinite',
+          'float': 'float 6s ease-in-out infinite',
+        },
+        keyframes: {
+          glow: {
+            '0%': { boxShadow: '0 0 20px rgba(139, 92, 246, 0.3)' },
+            '100%': { boxShadow: '0 0 40px rgba(6, 182, 212, 0.4)' },
+          },
+          shimmer: {
+            '0%': { backgroundPosition: '-200% 0' },
+            '100%': { backgroundPosition: '200% 0' },
+          },
+          float: {
+            '0%, 100%': { transform: 'translateY(0)' },
+            '50%': { transform: 'translateY(-10px)' },
+          }
+        }
+      }
+    }
+  }
+</script>
+<style>
+  * { -webkit-font-smoothing: antialiased; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #05060a;
+    color: #e5e7eb;
+    overflow-x: hidden;
+  }
+  .glass {
+    background: rgba(17, 19, 28, 0.6);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .glass-strong {
+    background: rgba(17, 19, 28, 0.85);
+    backdrop-filter: blur(30px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .gradient-border {
+    position: relative;
+    background: linear-gradient(#11131c, #11131c) padding-box,
+                linear-gradient(135deg, #8b5cf6, #06b6d4) border-box;
+    border: 1px solid transparent;
+  }
+  .neon-text {
+    background: linear-gradient(135deg, #8b5cf6 0%, #06b6d4 50%, #3b82f6 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .bg-grid {
+    background-image: 
+      linear-gradient(rgba(139, 92, 246, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(139, 92, 246, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .bg-radial-glow {
+    background: radial-gradient(ellipse at top, rgba(139, 92, 246, 0.15), transparent 50%),
+                radial-gradient(ellipse at bottom right, rgba(6, 182, 212, 0.1), transparent 50%);
+  }
+  .scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+  .scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .scrollbar::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.3); border-radius: 3px; }
+  .scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(139, 92, 246, 0.5); }
+  
+  .btn-primary {
+    background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+    transition: all 0.3s ease;
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+    box-shadow: 0 0 20px rgba(139, 92, 246, 0.4);
+    transform: translateY(-1px);
+  }
+  
+  .card-hover {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .card-hover:hover {
+    transform: translateY(-2px);
+    border-color: rgba(139, 92, 246, 0.3);
+    box-shadow: 0 10px 40px rgba(139, 92, 246, 0.1);
+  }
+  
+  .sidebar-item {
+    transition: all 0.2s ease;
+  }
+  .sidebar-item:hover {
+    background: rgba(139, 92, 246, 0.08);
+  }
+  .sidebar-item.active {
+    background: linear-gradient(90deg, rgba(139, 92, 246, 0.15), transparent);
+    border-left: 2px solid #8b5cf6;
+  }
+  
+  .file-drop-active {
+    border-color: #8b5cf6 !important;
+    background: rgba(139, 92, 246, 0.05) !important;
+  }
+  
+  input, textarea, select {
+    font-family: 'Inter', sans-serif;
+  }
+  
+  .toast-enter {
+    animation: slideInRight 0.3s ease-out;
+  }
+  @keyframes slideInRight {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  
+  .markdown-body h1 { font-size: 1.875rem; font-weight: 700; margin: 1rem 0 0.5rem; }
+  .markdown-body h2 { font-size: 1.5rem; font-weight: 600; margin: 1rem 0 0.5rem; }
+  .markdown-body h3 { font-size: 1.25rem; font-weight: 600; margin: 0.75rem 0 0.5rem; }
+  .markdown-body p { margin: 0.5rem 0; line-height: 1.7; }
+  .markdown-body code {
+    background: rgba(139, 92, 246, 0.15);
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.875rem;
+    color: #c4b5fd;
+  }
+  .markdown-body pre {
+    background: rgba(5, 6, 10, 0.8);
+    padding: 1rem;
+    border-radius: 0.5rem;
+    overflow-x: auto;
+    margin: 0.75rem 0;
+    border: 1px solid rgba(139, 92, 246, 0.2);
+  }
+  .markdown-body pre code { background: transparent; padding: 0; }
+  .markdown-body ul, .markdown-body ol { padding-left: 1.5rem; margin: 0.5rem 0; }
+  .markdown-body li { margin: 0.25rem 0; }
+  .markdown-body blockquote {
+    border-left: 3px solid #8b5cf6;
+    padding-left: 1rem;
+    color: #9ca3af;
+    margin: 0.75rem 0;
+    font-style: italic;
+  }
+  .markdown-body a { color: #06b6d4; text-decoration: underline; }
+  .markdown-body strong { color: #f3f4f6; font-weight: 600; }
+  .markdown-body hr { border-color: rgba(255,255,255,0.1); margin: 1rem 0; }
+</style>
+</head>
+<body class="bg-bg-950 text-gray-200">
+<div id="root"></div>
+
+<script type="text/babel" data-type="module">
+const { useState, useEffect, useRef, useMemo, useCallback, createContext, useContext } = React;
+const { motion, AnimatePresence } = window.framerMotion || { motion: { div: 'div', button: 'button', aside: 'aside' }, AnimatePresence: ({children}) => children };
+
+// ============================================================================
+// CONFIGURATION — Replace with your Supabase credentials for production
+// ============================================================================
+const SUPABASE_URL = '';
+const SUPABASE_ANON_KEY = '';
+const USE_REAL_BACKEND = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+
+// ============================================================================
+// ICON SYSTEM (using Lucide via CDN)
+// ============================================================================
+const Icon = ({ name, size = 20, className = '', strokeWidth = 2 }) => {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (ref.current && window.lucide) {
+      ref.current.innerHTML = '';
+      const svg = window.lucide.createElement(window.lucide.icons[name] || window.lucide.icons.Circle);
+      svg.setAttribute('width', size);
+      svg.setAttribute('height', size);
+      svg.setAttribute('stroke-width', strokeWidth);
+      ref.current.appendChild(svg);
+    }
+  }, [name, size, strokeWidth]);
+  return <span ref={ref} className={`inline-flex items-center justify-center ${className}`} />;
+};
+
+// ============================================================================
+// DEMO BACKEND (localStorage-based for demonstration)
+// In production, replace with Supabase calls
+// ============================================================================
+const DemoDB = {
+  get(key, def = null) {
+    try { return JSON.parse(localStorage.getItem('nv_' + key)) ?? def; }
+    catch { return def; }
+  },
+  set(key, val) { localStorage.setItem('nv_' + key, JSON.stringify(val)); },
+  remove(key) { localStorage.removeItem('nv_' + key); },
+  
+  // Users
+  getUsers() { return this.get('users', []); },
+  saveUsers(u) { this.set('users', u); },
+  findUser(email) { return this.getUsers().find(u => u.email === email); },
+  createUser(data) {
+    const users = this.getUsers();
+    const user = { id: 'u_' + Date.now(), ...data, createdAt: Date.now() };
+    users.push(user);
+    this.saveUsers(users);
+    return user;
+  },
+  
+  // Files
+  getFiles(userId) { return this.get('files_' + userId, []); },
+  saveFiles(userId, files) { this.set('files_' + userId, files); },
+  
+  // Folders
+  getFolders(userId) { return this.get('folders_' + userId, []); },
+  saveFolders(userId, folders) { this.set('folders_' + userId, folders); },
+  
+  // Notes
+  getNotes(userId) { return this.get('notes_' + userId, []); },
+  saveNotes(userId, notes) { this.set('notes_' + userId, notes); },
+  
+  // File content (base64 for demo)
+  getFileContent(fileId) { return this.get('filecontent_' + fileId); },
+  setFileContent(fileId, data) { this.set('filecontent_' + fileId, data); },
+};
+
+// ============================================================================
+// SUPABASE BACKEND (for production)
+// ============================================================================
+const SupabaseBackend = {
+  client: null,
+  async init() {
+    if (!USE_REAL_BACKEND) return;
+    // In production: this.client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    console.log('Supabase backend ready');
+  },
+  async authSignUp(email, password, name) {
+    // const { data, error } = await this.client.auth.signUp({ email, password, options: { data: { name } } });
+    // return { data, error };
+    return { data: null, error: { message: 'Configure Supabase credentials' } };
+  },
+  async authSignIn(email, password) {
+    // const { data, error } = await this.client.auth.signInWithPassword({ email, password });
+    // return { data, error };
+    return { data: null, error: { message: 'Configure Supabase credentials' } };
+  },
+  async uploadFile(userId, file, metadata) {
+    // const path = `${userId}/${Date.now()}_${file.name}`;
+    // const { data, error } = await this.client.storage.from('files').upload(path, file);
+    // if (error) return { error };
+    // const { data: insertData } = await this.client.from('files').insert({ ...metadata, path, user_id: userId }).select().single();
+    // return { data: insertData };
+    return { data: null, error: { message: 'Configure Supabase credentials' } };
+  }
+};
+
+// ============================================================================
+// CONTEXT
+// ============================================================================
+const AppContext = createContext(null);
+
+// ============================================================================
+// UTILITIES
+// ============================================================================
+const formatBytes = (bytes, decimals = 2) => {
+  if (!bytes || bytes === 0) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(decimals)) + ' ' + sizes[i];
+};
+
+const formatDate = (ts) => {
+  if (!ts) return '';
+  const d = new Date(ts);
+  const now = new Date();
+  const diff = now - d;
+  if (diff < 60000) return 'Just now';
+  if (diff < 3600000) return Math.floor(diff / 60000) + 'm ago';
+  if (diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
+  if (diff < 604800000) return Math.floor(diff / 86400000) + 'd ago';
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: d.getFullYear() !== now.getFullYear() ? 'numeric' : undefined });
+};
+
+const getFileIcon = (type, name) => {
+  const ext = (name || '').split('.').pop().toLowerCase();
+  const map = {
+    pdf: { icon: 'FileText', color: 'text-red-400', bg: 'bg-red-500/10' },
+    doc: { icon: 'FileText', color: 'text-blue-400', bg: 'bg-blue-500/10' },
+    docx: { icon: 'FileText', color: 'text-blue-400', bg: 'bg-blue-500/10' },
+    ppt: { icon: 'Presentation', color: 'text-orange-400', bg: 'bg-orange-500/10' },
+    pptx: { icon: 'Presentation', color: 'text-orange-400', bg: 'bg-orange-500/10' },
+    xls: { icon: 'Sheet', color: 'text-green-400', bg: 'bg-green-500/10' },
+    xlsx: { icon: 'Sheet', color: 'text-green-400', bg: 'bg-green-500/10' },
+    png: { icon: 'Image', color: 'text-pink-400', bg: 'bg-pink-500/10' },
+    jpg: { icon: 'Image', color: 'text-pink-400', bg: 'bg-pink-500/10' },
+    jpeg: { icon: 'Image', color: 'text-pink-400', bg: 'bg-pink-500/10' },
+    gif: { icon: 'Image', color: 'text-pink-400', bg: 'bg-pink-500/10' },
+    svg: { icon: 'Image', color: 'text-pink-400', bg: 'bg-pink-500/10' },
+    mp4: { icon: 'Video', color: 'text-purple-400', bg: 'bg-purple-500/10' },
+    mov: { icon: 'Video', color: 'text-purple-400', bg: 'bg-purple-500/10' },
+    mp3: { icon: 'Music', color: 'text-cyan-400', bg: 'bg-cyan-500/10' },
+    wav: { icon: 'Music', color: 'text-cyan-400', bg: 'bg-cyan-500/10' },
+    zip: { icon: 'Archive', color: 'text-yellow-400', bg: 'bg-yellow-500/10' },
+    rar: { icon: 'Archive', color: 'text-yellow-400', bg: 'bg-yellow-500/10' },
+    txt: { icon: 'FileText', color: 'text-gray-400', bg: 'bg-gray-500/10' },
+    md: { icon: 'FileText', color: 'text-gray-400', bg: 'bg-gray-500/10' },
+    js: { icon: 'FileCode', color: 'text-yellow-400', bg: 'bg-yellow-500/10' },
+    ts: { icon: 'FileCode', color: 'text-blue-400', bg: 'bg-blue-500/10' },
+    html: { icon: 'FileCode', color: 'text-orange-400', bg: 'bg-orange-500/10' },
+    css: { icon: 'FileCode', color: 'text-blue-400', bg: 'bg-blue-500/10' },
+    json: { icon: 'FileCode', color: 'text-green-400', bg: 'bg-green-500/10' },
+  };
+  return map[ext] || { icon: 'File', color: 'text-gray-400', bg: 'bg-gray-500/10' };
+};
+
+const simpleMarkdown = (text) => {
+  if (!text) return '';
+  let html = text
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/^### (.*$)/gm, '<h3>$1</h3>')
+    .replace(/^## (.*$)/gm, '<h2>$1</h2>')
+    .replace(/^# (.*$)/gm, '<h1>$1</h1>')
+    .replace(/^> (.*$)/gm, '<blockquote>$1</blockquote>')
+    .replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    .replace(/^\- (.*$)/gm, '<li>$1</li>')
+    .replace(/^\* (.*$)/gm, '<li>$1</li>')
+    .replace(/^\d+\. (.*$)/gm, '<li>$1</li>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>')
+    .replace(/^---$/gm, '<hr/>')
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n/g, '<br/>');
+  html = '<p>' + html + '</p>';
+  html = html.replace(/<li>(.*?)<\/li>/g, (m, c) => `<ul><li>${c}</li></ul>`);
+  html = html.replace(/<\/ul><ul>/g, '');
+  return html;
+};
+
+const generateShareLink = (fileId) => {
+  const base = window.location.origin + window.location.pathname;
+  return `${base}#/share/${fileId}`;
+};
+
+// ============================================================================
+// TOAST SYSTEM
+// ============================================================================
+const ToastContext = createContext(null);
+const ToastProvider = ({ children }) => {
+  const [toasts, setToasts] = useState([]);
+  const show = useCallback((message, type = 'success') => {
+    const id = Date.now() + Math.random();
+    setToasts(t => [...t, { id, message, type }]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3500);
+  }, []);
+  return (
+    <ToastContext.Provider value={{ show }}>
+      {children}
+      <div className="fixed top-4 right-4 z-[100] space-y-2 max-w-sm">
+        <AnimatePresence>
+          {toasts.map(t => (
+            <motion.div
+              key={t.id}
+              initial={{ opacity: 0, x: 100 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 100 }}
+              className={`glass-strong rounded-xl px-4 py-3 flex items-center gap-3 shadow-2xl toast-enter ${
+                t.type === 'error' ? 'border-red-500/30' : t.type === 'warning' ? 'border-yellow-500/30' : 'border-accent-purple/30'
+              }`}
+            >
+              <Icon name={t.type === 'error' ? 'AlertCircle' : t.type === 'warning' ? 'AlertTriangle' : 'CheckCircle2'} 
+                    size={18} className={t.type === 'error' ? 'text-red-400' : t.type === 'warning' ? 'text-yellow-400' : 'text-accent-purple'} />
+              <span className="text-sm">{t.message}</span>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+    </ToastContext.Provider>
+  );
+};
+const useToast = () => useContext(ToastContext);
+
+// ============================================================================
+// AUTH SCREENS
+// ============================================================================
+const AuthScreen = ({ onAuth }) => {
+  const [mode, setMode] = useState('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const toast = useToast();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    await new Promise(r => setTimeout(r, 500));
+    
+    if (mode === 'signup') {
+      if (!name || !email || !password) {
+        setError('All fields are required');
+        setLoading(false);
+        return;
+      }
+      if (password.length < 6) {
+        setError('Password must be at least 6 characters');
+        setLoading(false);
+        return;
+      }
+      if (DemoDB.findUser(email)) {
+        setError('An account with this email already exists');
+        setLoading(false);
+        return;
+      }
+      const user = DemoDB.createUser({ email, password, name, avatar: null });
+      toast.show('Account created successfully!');
+      onAuth(user);
+    } else {
+      const user = DemoDB.findUser(email);
+      if (!user || user.password !== password) {
+        setError('Invalid email or password');
+        setLoading(false);
+        return;
+      }
+      toast.show(`Welcome back, ${user.name}!`);
+      onAuth(user);
+    }
+    setLoading(false);
+  };
+
+  const handleDemo = () => {
+    let user = DemoDB.findUser('demo@nexusvault.app');
+    if (!user) {
+      user = DemoDB.createUser({ email: 'demo@nexusvault.app', password: 'demo123', name: 'Demo User', avatar: null });
+    }
+    toast.show('Signed in as Demo User');
+    onAuth(user);
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4 bg-bg-950 bg-grid bg-radial-glow relative overflow-hidden">
+      {/* Background orbs */}
+      <div className="absolute top-20 left-20 w-96 h-96 bg-accent-purple/20 rounded-full blur-3xl animate-float" />
+      <div className="absolute bottom-20 right-20 w-96 h-96 bg-accent-cyan/20 rounded-full blur-3xl animate-float" style={{animationDelay: '3s'}} />
+      
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="w-full max-w-md relative z-10"
+      >
+        {/* Logo */}
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl gradient-border mb-4 animate-glow">
+            <Icon name="Vault" size={32} className="text-accent-purple" />
+          </div>
+          <h1 className="text-4xl font-bold neon-text mb-2">NexusVault</h1>
+          <p className="text-gray-400 text-sm">Your modern productivity workspace</p>
+        </div>
+
+        <div className="glass-strong rounded-2xl p-8 shadow-2xl">
+          <div className="flex gap-2 mb-6 p-1 bg-bg-900/50 rounded-xl">
+            <button
+              onClick={() => setMode('login')}
+              className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${
+                mode === 'login' ? 'bg-bg-700 text-white' : 'text-gray-400 hover:text-gray-200'
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              onClick={() => setMode('signup')}
+              className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${
+                mode === 'signup' ? 'bg-bg-700 text-white' : 'text-gray-400 hover:text-gray-200'
+              }`}
+            >
+              Sign Up
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === 'signup' && (
+              <div>
+                <label className="block text-xs font-medium text-gray-400 mb-1.5">Full Name</label>
+                <div className="relative">
+                  <Icon name="User" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={e => setName(e.target.value)}
+                    placeholder="John Doe"
+                    className="w-full bg-bg-900/50 border border-white/5 rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-accent-purple/50 focus:ring-2 focus:ring-accent-purple/20 transition-all"
+                  />
+                </div>
+              </div>
+            )}
+            <div>
+              <label className="block text-xs font-medium text-gray-400 mb-1.5">Email</label>
+              <div className="relative">
+                <Icon name="Mail" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full bg-bg-900/50 border border-white/5 rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-accent-purple/50 focus:ring-2 focus:ring-accent-purple/20 transition-all"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-400 mb-1.5">Password</label>
+              <div className="relative">
+                <Icon name="Lock" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+                <input
+                  type="password"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full bg-bg-900/50 border border-white/5 rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-accent-purple/50 focus:ring-2 focus:ring-accent-purple/20 transition-all"
+                />
+              </div>
+            </div>
+            {error && (
+              <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-sm text-red-300 flex items-center gap-2">
+                <Icon name="AlertCircle" size={16} />
+                {error}
+              </div>
+            )}
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full btn-primary text-white font-medium py-3 rounded-xl disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {loading ? <Icon name="Loader2" size={18} className="animate-spin" /> : null}
+              {mode === 'login' ? 'Sign In' : 'Create Account'}
+            </button>
+          </form>
+
+          <div className="mt-6 pt-6 border-t border-white/5">
+            <button
+              onClick={handleDemo}
+              className="w-full bg-bg-700 hover:bg-bg-600 text-gray-200 font-medium py-3 rounded-xl transition-all flex items-center justify-center gap-2 border border-white/5"
+            >
+              <Icon name="Sparkles" size={16} />
+              Try Demo Account
+            </button>
+          </div>
+        </div>
+
+        <p className="text-center text-xs text-gray-500 mt-6">
+          {USE_REAL_BACKEND ? 'Connected to Supabase' : 'Running in demo mode — data stored locally'}
+        </p>
+      </motion.div>
+    </div>
+  );
+};
+
+// ============================================================================
+// SIDEBAR
+// ============================================================================
+const Sidebar = ({ current, setCurrent, user, onLogout, collapsed, setCollapsed }) => {
+  const items = [
+    { id: 'dashboard', label: 'Dashboard', icon: 'LayoutDashboard' },
+    { id: 'files', label: 'My Files', icon: 'FolderOpen' },
+    { id: 'folders', label: 'My Folders', icon: 'Folder' },
+    { id: 'shared', label: 'Shared Files', icon: 'Share2' },
+    { id: 'community', label: 'Community Library', icon: 'Library' },
+    { id: 'recent', label: 'Recent', icon: 'Clock' },
+    { id: 'starred', label: 'Starred', icon: 'Star' },
+    { id: 'notes', label: 'Notes', icon: 'FileText' },
+    { id: 'calculator', label: 'Calculator', icon: 'Calculator' },
+    { id: 'trash', label: 'Trash', icon: 'Trash2' },
+    { id: 'settings', label: 'Settings', icon: 'Settings' },
+  ];
+
+  return (
+    <>
+      {/* Mobile overlay */}
+      {!collapsed && (
+        <div 
+          className="lg:hidden fixed inset-0 bg-black/60 z-30 backdrop-blur-sm"
+          onClick={() => setCollapsed(true)}
+        />
+      )}
+      <aside className={`fixed lg:sticky top-0 left-0 h-screen z-40 transition-all duration-300 ${
+        collapsed ? '-translate-x-full lg:translate-x-0 lg:w-20' : 'translate-x-0 w-64'
+      }`}>
+        <div className="h-full glass-strong border-r border-white/5 flex flex-col">
+          {/* Logo */}
+          <div className="p-4 flex items-center gap-3 border-b border-white/5">
+            <div className="w-10 h-10 rounded-xl gradient-border flex items-center justify-center flex-shrink-0">
+              <Icon name="Vault" size={20} className="text-accent-purple" />
+            </div>
+            {!collapsed && (
+              <div className="flex-1 min-w-0">
+                <h1 className="font-bold text-lg neon-text">NexusVault</h1>
+                <p className="text-[10px] text-gray-500 uppercase tracking-wider">Productivity Suite</p>
+              </div>
+            )}
+          </div>
+
+          {/* Navigation */}
+          <nav className="flex-1 p-3 space-y-1 overflow-y-auto scrollbar">
+            {items.map(item => (
+              <button
+                key={item.id}
+                onClick={() => { setCurrent(item.id); if (window.innerWidth < 1024) setCollapsed(true); }}
+                className={`sidebar-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm ${
+                  current === item.id ? 'active text-white' : 'text-gray-400 hover:text-gray-200'
+                } ${collapsed ? 'lg:justify-center' : ''}`}
+                title={collapsed ? item.label : ''}
+              >
+                <Icon name={item.icon} size={18} />
+                {!collapsed && <span>{item.label}</span>}
+              </button>
+            ))}
+          </nav>
+
+          {/* User section */}
+          <div className="p-3 border-t border-white/5">
+            <div className={`flex items-center gap-3 p-2 rounded-lg hover:bg-bg-700/50 transition-all ${collapsed ? 'justify-center' : ''}`}>
+              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-accent-purple to-accent-cyan flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
+                {user.name?.[0]?.toUpperCase() || 'U'}
+              </div>
+              {!collapsed && (
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{user.name}</p>
+                  <p className="text-xs text-gray-500 truncate">{user.email}</p>
+                </div>
+              )}
+              {!collapsed && (
+                <button onClick={onLogout} className="text-gray-500 hover:text-red-400 transition-colors" title="Logout">
+                  <Icon name="LogOut" size={16} />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+};
+
+// ============================================================================
+// DASHBOARD
+// ============================================================================
+const Dashboard = ({ user, setCurrent, files, folders, notes }) => {
+  const totalSize = files.reduce((s, f) => s + (f.size || 0), 0);
+  const maxStorage = 5 * 1024 * 1024 * 1024; // 5GB demo
+  const usedPercent = Math.min((totalSize / maxStorage) * 100, 100);
+  
+  const recentFiles = [...files].sort((a, b) => (b.openedAt || b.createdAt) - (a.openedAt || a.createdAt)).slice(0, 5);
+  const recentNotes = [...notes].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5);
+  const sharedFiles = files.filter(f => f.isPublic);
+
+  const stats = [
+    { label: 'Total Files', value: files.length, icon: 'File', color: 'from-accent-purple to-accent-blue' },
+    { label: 'Folders', value: folders.length, icon: 'Folder', color: 'from-accent-cyan to-accent-blue' },
+    { label: 'Notes', value: notes.length, icon: 'FileText', color: 'from-accent-pink to-accent-purple' },
+    { label: 'Shared', value: sharedFiles.length, icon: 'Share2', color: 'from-accent-blue to-accent-cyan' },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Welcome */}
+      <div className="glass rounded-2xl p-6 relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-accent-purple/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+        <div className="relative">
+          <p className="text-sm text-gray-400 mb-1">Welcome back,</p>
+          <h1 className="text-3xl font-bold mb-1">
+            <span className="neon-text">{user.name}</span> 👋
+          </h1>
+          <p className="text-gray-400 text-sm">Here's what's happening in your workspace today.</p>
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {stats.map((s, i) => (
+          <motion.div
+            key={s.label}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.05 }}
+            className="glass rounded-2xl p-5 card-hover"
+          >
+            <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${s.color} flex items-center justify-center mb-3`}>
+              <Icon name={s.icon} size={20} className="text-white" />
+            </div>
+            <p className="text-2xl font-bold">{s.value}</p>
+            <p className="text-xs text-gray-400 mt-1">{s.label}</p>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* Storage */}
+      <div className="glass rounded-2xl p-6">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <Icon name="HardDrive" size={18} className="text-accent-purple" />
+            <h3 className="font-semibold">Storage</h3>
+          </div>
+          <span className="text-sm text-gray-400">
+            {formatBytes(totalSize)} of {formatBytes(maxStorage)}
+          </span>
+        </div>
+        <div className="h-2 bg-bg-900 rounded-full overflow-hidden">
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${usedPercent}%` }}
+            transition={{ duration: 1, ease: 'easeOut' }}
+            className="h-full bg-gradient-to-r from-accent-purple via-accent-blue to-accent-cyan rounded-full"
+          />
+        </div>
+        <p className="text-xs text-gray-500 mt-2">{usedPercent.toFixed(1)}% used</p>
+      </div>
+
+      {/* Quick actions */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <button
+          onClick={() => setCurrent('files')}
+          className="glass rounded-2xl p-5 card-hover text-left group"
+        >
+          <div className="w-10 h-10 rounded-xl bg-accent-purple/10 flex items-center justify-center mb-3 group-hover:bg-accent-purple/20 transition-colors">
+            <Icon name="Upload" size={20} className="text-accent-purple" />
+          </div>
+          <h3 className="font-semibold mb-1">Upload Files</h3>
+          <p className="text-xs text-gray-400">Add files to your workspace</p>
+        </button>
+        <button
+          onClick={() => setCurrent('folders')}
+          className="glass rounded-2xl p-5 card-hover text-left group"
+        >
+          <div className="w-10 h-10 rounded-xl bg-accent-cyan/10 flex items-center justify-center mb-3 group-hover:bg-accent-cyan/20 transition-colors">
+            <Icon name="FolderPlus" size={20} className="text-accent-cyan" />
+          </div>
+          <h3 className="font-semibold mb-1">New Folder</h3>
+          <p className="text-xs text-gray-400">Organize your content</p>
+        </button>
+        <button
+          onClick={() => setCurrent('notes')}
+          className="glass rounded-2xl p-5 card-hover text-left group"
+        >
+          <div className="w-10 h-10 rounded-xl bg-accent-pink/10 flex items-center justify-center mb-3 group-hover:bg-accent-pink/20 transition-colors">
+            <Icon name="PenLine" size={20} className="text-accent-pink" />
+          </div>
+          <h3 className="font-semibold mb-1">Write a Note</h3>
+          <p className="text-xs text-gray-400">Capture your thoughts</p>
+        </button>
+      </div>
+
+      {/* Recent */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="glass rounded-2xl p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-semibold flex items-center gap-2">
+              <Icon name="Clock" size={18} className="text-accent-purple" />
+              Recent Files
+            </h3>
+            <button onClick={() => setCurrent('recent')} className="text-xs text-accent-purple hover:underline">View all</button>
+          </div>
+          {recentFiles.length === 0 ? (
+            <div className="text-center py-8 text-gray-500 text-sm">
+              <Icon name="Inbox" size={32} className="mx-auto mb-2 opacity-50" />
+              No recent files
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {recentFiles.map(f => {
+                const fi = getFileIcon(f.type, f.name);
+                return (
+                  <div key={f.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-bg-700/50 transition-colors">
+                    <div className={`w-9 h-9 rounded-lg ${fi.bg} flex items-center justify-center`}>
+                      <Icon name={fi.icon} size={16} className={fi.color} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm truncate">{f.name}</p>
+                      <p className="text-xs text-gray-500">{formatDate(f.openedAt || f.createdAt)}</p>
+                    </div>
+                    <span className="text-xs text-gray-500">{formatBytes(f.size)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="glass rounded-2xl p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-semibold flex items-center gap-2">
+              <Icon name="FileText" size={18} className="text-accent-cyan" />
+              Recent Notes
+            </h3>
+            <button onClick={() => setCurrent('notes')} className="text-xs text-accent-cyan hover:underline">View all</button>
+          </div>
+          {recentNotes.length === 0 ? (
+            <div className="text-center py-8 text-gray-500 text-sm">
+              <Icon name="Inbox" size={32} className="mx-auto mb-2 opacity-50" />
+              No recent notes
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {recentNotes.map(n => (
+                <div key={n.id} className="p-3 rounded-lg hover:bg-bg-700/50 transition-colors">
+                  <div className="flex items-center justify-between mb-1">
+                    <p className="text-sm font-medium truncate">{n.title}</p>
+                    {n.pinned && <Icon name="Pin" size={12} className="text-accent-purple" />}
+                  </div>
+                  <p className="text-xs text-gray-500 truncate">{n.content?.slice(0, 60) || 'Empty note'}</p>
+                  <p className="text-xs text-gray-600 mt-1">{formatDate(n.updatedAt)}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
+// FILE MANAGER
+// ============================================================================
+const FileManager = ({ user, files, setFiles, folders, setFolders, initialFolder = null }) => {
+  const [currentFolder, setCurrentFolder] = useState(initialFolder);
+  const [viewMode, setViewMode] = useState('grid');
+  const [sortBy, setSortBy] = useState('name');
+  const [search, setSearch] = useState('');
+  const [dragActive, setDragActive] = useState(false);
+  const [uploading, setUploading] = useState([]);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [showPreview, setShowPreview] = useState(false);
+  const [contextMenu, setContextMenu] = useState(null);
+  const [showNewFolder, setShowNewFolder] = useState(false);
+  const [newFolderName, setNewFolderName] = useState('');
+  const [renaming, setRenaming] = useState(null);
+  const [renameValue, setRenameValue] = useState('');
+  const fileInputRef = useRef(null);
+  const toast = useToast();
+
+  const currentFiles = useMemo(() => {
+    let list = files.filter(f => f.folderId === currentFolder);
+    if (search) {
+      list = list.filter(f => f.name.toLowerCase().includes(search.toLowerCase()));
+    }
+    list.sort((a, b) => {
+      if (sortBy === 'name') return a.name.localeCompare(b.name);
+      if (sortBy === 'date') return b.createdAt - a.createdAt;
+      if (sortBy === 'size') return b.size - a.size;
+      if (sortBy === 'type') return (a.type || '').localeCompare(b.type || '');
+      return 0;
+    });
+    return list;
+  }, [files, currentFolder, search, sortBy]);
+
+  const currentFolders = useMemo(() => {
+    return folders.filter(f => f.parentId === currentFolder);
+  }, [folders, currentFolder]);
+
+  const breadcrumbs = useMemo(() => {
+    const crumbs = [{ id: null, name: 'My Files' }];
+    let fid = currentFolder;
+    const chain = [];
+    while (fid) {
+      const f = folders.find(x => x.id === fid);
+      if (!f) break;
+      chain.unshift(f);
+      fid = f.parentId;
+    }
+    return [...crumbs, ...chain];
+  }, [currentFolder, folders]);
+
+  const handleFiles = async (fileList) => {
+    const arr = Array.from(fileList);
+    const uploads = arr.map(f => ({ id: 'up_' + Math.random(), name: f.name, progress: 0, size: f.size }));
+    setUploading(u => [...u, ...uploads]);
+
+    for (let i = 0; i < arr.length; i++) {
+      const file = arr[i];
+      const upload = uploads[i];
+      const reader = new FileReader();
+      
+      await new Promise((resolve) => {
+        reader.onload = async (e) => {
+          const dataUrl = e.target.result;
+          // Simulate progress
+          for (let p = 0; p <= 100; p += 20) {
+            await new Promise(r => setTimeout(r, 50));
+            setUploading(u => u.map(x => x.id === upload.id ? { ...x, progress: p } : x));
+          }
+          
+          const newFile = {
+            id: 'f_' + Date.now() + '_' + i,
+            userId: user.id,
+            name: file.name,
+            type: file.type,
+            size: file.size,
+            folderId: currentFolder,
+            isPublic: false,
+            starred: false,
+            createdAt: Date.now(),
+            openedAt: Date.now(),
+          };
+          DemoDB.setFileContent(newFile.id, dataUrl);
+          const updated = [...files, newFile];
+          setFiles(updated);
+          DemoDB.saveFiles(user.id, updated);
+          resolve();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    setUploading(u => u.filter(x => !uploads.find(up => up.id === x.id)));
+    toast.show(`${arr.length} file${arr.length > 1 ? 's' : ''} uploaded`);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setDragActive(false);
+    if (e.dataTransfer.files?.length) handleFiles(e.dataTransfer.files);
+  };
+
+  const handleDelete = (file) => {
+    const updated = files.map(f => f.id === file.id ? { ...f, trashed: true, trashedAt: Date.now() } : f);
+    setFiles(updated);
+    DemoDB.saveFiles(user.id, updated);
+    toast.show('Moved to trash');
+  };
+
+  const handleToggleStar = (file) => {
+    const updated = files.map(f => f.id === file.id ? { ...f, starred: !f.starred } : f);
+    setFiles(updated);
+    DemoDB.saveFiles(user.id, updated);
+  };
+
+  const handleTogglePublic = (file) => {
+    const updated = files.map(f => f.id === file.id ? { ...f, isPublic: !f.isPublic } : f);
+    setFiles(updated);
+    DemoDB.saveFiles(user.id, updated);
+    toast.show(file.isPublic ? 'File is now private' : 'File is now public');
+  };
+
+  const handleDownload = (file) => {
+    const data = DemoDB.getFileContent(file.id);
+    if (!data) { toast.show('File content not found', 'error'); return; }
+    const a = document.createElement('a');
+    a.href = data;
+    a.download = file.name;
+    a.click();
+    toast.show('Download started');
+  };
+
+  const handleRename = (file) => {
+    if (!renameValue.trim() || renameValue === file.name) { setRenaming(null); return; }
+    const updated = files.map(f => f.id === file.id ? { ...f, name: renameValue } : f);
+    setFiles(updated);
+    DemoDB.saveFiles(user.id, updated);
+    setRenaming(null);
+    toast.show('File renamed');
+  };
+
+  const handleCreateFolder = () => {
+    if (!newFolderName.trim()) return;
+    const newFolder = {
+      id: 'fld_' + Date.now(),
+      userId: user.id,
+      name: newFolderName,
+      parentId: currentFolder,
+      color: '#8b5cf6',
+      createdAt: Date.now(),
+    };
+    const updated = [...folders, newFolder];
+    setFolders(updated);
+    DemoDB.saveFolders(user.id, updated);
+    setNewFolderName('');
+    setShowNewFolder(false);
+    toast.show('Folder created');
+  };
+
+  const handleOpenFile = (file) => {
+    const updated = files.map(f => f.id === file.id ? { ...f, openedAt: Date.now() } : f);
+    setFiles(updated);
+    DemoDB.saveFiles(user.id, updated);
+    setSelectedFile(file);
+    setShowPreview(true);
+  };
+
+  const handleCopyLink = (file) => {
+    const link = generateShareLink(file.id);
+    navigator.clipboard?.writeText(link).then(() => toast.show('Link copied to clipboard'));
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">My Files</h1>
+          <div className="flex items-center gap-1 text-sm text-gray-400 mt-1">
+            {breadcrumbs.map((b, i) => (
+              <React.Fragment key={b.id || 'root'}>
+                {i > 0 && <Icon name="ChevronRight" size={14} className="text-gray-600" />}
+                <button
+                  onClick={() => setCurrentFolder(b.id)}
+                  className={`hover:text-accent-purple transition-colors ${i === breadcrumbs.length - 1 ? 'text-white' : ''}`}
+                >
+                  {b.name}
+                </button>
+              </React.Fragment>
+            ))}
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowNewFolder(true)}
+            className="px-3 py-2 bg-bg-700 hover:bg-bg-600 rounded-lg text-sm flex items-center gap-2 transition-colors"
+          >
+            <Icon name="FolderPlus" size={16} />
+            <span className="hidden sm:inline">New Folder</span>
+          </button>
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            className="btn-primary px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 text-white"
+          >
+            <Icon name="Upload" size={16} />
+            <span className="hidden sm:inline">Upload</span>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            className="hidden"
+            onChange={e => handleFiles(e.target.files)}
+          />
+        </div>
+      </div>
+
+      {/* Toolbar */}
+      <div className="glass rounded-xl p-3 flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[200px]">
+          <Icon name="Search" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+          <input
+            type="text"
+            placeholder="Search files..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="w-full bg-bg-900/50 border border-white/5 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-accent-purple/50"
+          />
+        </div>
+        <select
+          value={sortBy}
+          onChange={e => setSortBy(e.target.value)}
+          className="bg-bg-900/50 border border-white/5 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent-purple/50"
+        >
+          <option value="name">Sort: Name</option>
+          <option value="date">Sort: Date</option>
+          <option value="size">Sort: Size</option>
+          <option value="type">Sort: Type</option>
+        </select>
+        <div className="flex bg-bg-900/50 rounded-lg p-0.5 border border-white/5">
+          <button
+            onClick={() => setViewMode('grid')}
+            className={`p-2 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-bg-700 text-white' : 'text-gray-400'}`}
+          >
+            <Icon name="Grid3x3" size={16} />
+          </button>
+          <button
+            onClick={() => setViewMode('list')}
+            className={`p-2 rounded-md transition-colors ${viewMode === 'list' ? 'bg-bg-700 text-white' : 'text-gray-400'}`}
+          >
+            <Icon name="List" size={16} />
+          </button>
+        </div>
+      </div>
+
+      {/* Drop zone */}
+      <div
+        onDragOver={e => { e.preventDefault(); setDragActive(true); }}
+        onDragLeave={() => setDragActive(false)}
+        onDrop={handleDrop}
+        className={`rounded-2xl border-2 border-dashed transition-all ${
+          dragActive ? 'file-drop-active' : 'border-white/5'
+        } ${currentFiles.length === 0 && currentFolders.length === 0 ? 'p-12' : 'p-4'}`}
+      >
+        {currentFiles.length === 0 && currentFolders.length === 0 && uploading.length === 0 && (
+          <div className="text-center py-8">
+            <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-accent-purple/10 flex items-center justify-center">
+              <Icon name="UploadCloud" size={28} className="text-accent-purple" />
+            </div>
+            <p className="text-gray-300 font-medium mb-1">Drop files here or click Upload</p>
+            <p className="text-xs text-gray-500">Support for PDF, images, documents, videos, and more</p>
+          </div>
+        )}
+
+        {/* Uploading */}
+        {uploading.length > 0 && (
+          <div className="space-y-2 mb-4">
+            {uploading.map(u => (
+              <div key={u.id} className="glass rounded-lg p-3 flex items-center gap-3">
+                <Icon name="Loader2" size={16} className="text-accent-purple animate-spin" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm truncate">{u.name}</p>
+                  <div className="h-1 bg-bg-900 rounded-full mt-1 overflow-hidden">
+                    <div className="h-full bg-gradient-to-r from-accent-purple to-accent-cyan transition-all" style={{width: u.progress + '%'}} />
+                  </div>
+                </div>
+                <span className="text-xs text-gray-400">{u.progress}%</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Folders */}
+        {currentFolders.length > 0 && (
+          <div className={viewMode === 'grid' ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 mb-4' : 'space-y-1 mb-4'}>
+            {currentFolders.map(f => (
+              <button
+                key={f.id}
+                onDoubleClick={() => setCurrentFolder(f.id)}
+                onClick={() => setCurrentFolder(f.id)}
+                className={`${viewMode === 'grid' ? 'glass rounded-xl p-4 text-center card-hover' : 'flex items-center gap-3 p-2 rounded-lg hover:bg-bg-700/50 w-full text-left'}`}
+              >
+                <div className={`${viewMode === 'grid' ? 'w-12 h-12 mx-auto mb-2' : 'w-9 h-9'} rounded-lg flex items-center justify-center`} style={{background: `${f.color}20`}}>
+                  <Icon name="Folder" size={viewMode === 'grid' ? 24 : 18} style={{color: f.color}} />
+                </div>
+                <p className={`text-sm truncate ${viewMode === 'grid' ? '' : 'flex-1'}`}>{f.name}</p>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Files */}
+        {currentFiles.length > 0 && (
+          viewMode === 'grid' ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+              {currentFiles.map(f => {
+                const fi = getFileIcon(f.type, f.name);
+                return (
+                  <div
+                    key={f.id}
+                    className="glass rounded-xl p-3 card-hover group relative"
+                    onContextMenu={e => { e.preventDefault(); setContextMenu({ x: e.clientX, y: e.clientY, file: f }); }}
+                  >
+                    <button
+                      onClick={() => handleToggleStar(f)}
+                      className={`absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity ${f.starred ? 'opacity-100' : ''}`}
+                    >
+                      <Icon name="Star" size={14} className={f.starred ? 'text-yellow-400 fill-yellow-400' : 'text-gray-400'} />
+                    </button>
+                    <button onClick={() => handleOpenFile(f)} className="block w-full">
+                      <div className={`aspect-square rounded-lg ${fi.bg} flex items-center justify-center mb-2`}>
+                        <Icon name={fi.icon} size={32} className={fi.color} />
+                      </div>
+                      <p className="text-xs font-medium truncate">{f.name}</p>
+                      <p className="text-[10px] text-gray-500 mt-0.5">{formatBytes(f.size)}</p>
+                    </button>
+                    {f.isPublic && (
+                      <div className="absolute top-2 left-2">
+                        <Icon name="Globe" size={12} className="text-accent-cyan" />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="space-y-1">
+              {currentFiles.map(f => {
+                const fi = getFileIcon(f.type, f.name);
+                return (
+                  <div
+                    key={f.id}
+                    className="flex items-center gap-3 p-2 rounded-lg hover:bg-bg-700/50 group"
+                    onContextMenu={e => { e.preventDefault(); setContextMenu({ x: e.clientX, y: e.clientY, file: f }); }}
+                  >
+                    <button onClick={() => handleToggleStar(f)}>
+                      <Icon name="Star" size={14} className={f.starred ? 'text-yellow-400 fill-yellow-400' : 'text-gray-500'} />
+                    </button>
+                    <div className={`w-8 h-8 rounded ${fi.bg} flex items-center justify-center`}>
+                      <Icon name={fi.icon} size={16} className={fi.color} />
+                    </div>
+                    <button onClick={() => handleOpenFile(f)} className="flex-1 text-left min-w-0">
+                      <p className="text-sm truncate">{renaming === f.id ? null : f.name}</p>
+                      {renaming === f.id && (
+                        <input
+                          autoFocus
+                          value={renameValue}
+                          onChange={e => setRenameValue(e.target.value)}
+                          onBlur={() => handleRename(f)}
+                          onKeyDown={e => e.key === 'Enter' && handleRename(f)}
+                          className="w-full bg-bg-900 border border-accent-purple/50 rounded px-2 py-0.5 text-sm"
+                        />
+                      )}
+                    </button>
+                    <span className="text-xs text-gray-500 hidden sm:block">{formatBytes(f.size)}</span>
+                    <span className="text-xs text-gray-500 hidden md:block">{formatDate(f.createdAt)}</span>
+                    {f.isPublic && <Icon name="Globe" size={12} className="text-accent-cyan" />}
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button onClick={() => handleDownload(f)} className="p-1.5 hover:bg-bg-600 rounded" title="Download">
+                        <Icon name="Download" size={14} />
+                      </button>
+                      <button onClick={() => { setRenaming(f.id); setRenameValue(f.name); }} className="p-1.5 hover:bg-bg-600 rounded" title="Rename">
+                        <Icon name="Pencil" size={14} />
+                      </button>
+                      <button onClick={() => handleDelete(f)} className="p-1.5 hover:bg-red-500/20 rounded text-red-400" title="Delete">
+                        <Icon name="Trash2" size={14} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )
+        )}
+      </div>
+
+      {/* Context menu */}
+      {contextMenu && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setContextMenu(null)} />
+          <div
+            className="fixed z-50 glass-strong rounded-xl p-1.5 shadow-2xl min-w-[180px]"
+            style={{ top: contextMenu.y, left: contextMenu.x }}
+          >
+            <button onClick={() => { handleOpenFile(contextMenu.file); setContextMenu(null); }} className="w-full text-left px-3 py-2 text-sm hover:bg-bg-700 rounded-lg flex items-center gap-2">
+              <Icon name="Eye" size={14} /> Open
+            </button>
+            <button onClick={() => { handleDownload(contextMenu.file); setContextMenu(null); }} className="w-full text-left px-3 py-2 text-sm hover:bg-bg-700 rounded-lg flex items-center gap-2">
+              <Icon name="Download" size={14} /> Download
+            </button>
+            <button onClick={() => { setRenaming(contextMenu.file.id); setRenameValue(contextMenu.file.name); setContextMenu(null); }} className="w-full text-left px-3 py-2 text-sm hover:bg-bg-700 rounded-lg flex items-center gap-2">
+              <Icon name="Pencil" size={14} /> Rename
+            </button>
+            <button onClick={() => { handleToggleStar(contextMenu.file); setContextMenu(null); }} className="w-full text-left px-3 py-2 text-sm hover:bg-bg-700 rounded-lg flex items-center gap-2">
+              <Icon name="Star" size={14} /> {contextMenu.file.starred ? 'Unstar' : 'Star'}
+            </button>
+            <button onClick={() => { handleTogglePublic(contextMenu.file); setContextMenu(null); }} className="w-full text-left px-3 py-2 text-sm hover:bg-bg-700 rounded-lg flex items-center gap-2">
+              <Icon name="Globe" size={14} /> {contextMenu.file.isPublic ? 'Make Private' : 'Make Public'}
+            </button>
+            <button onClick={() => { handleCopyLink(contextMenu.file); setContextMenu(null); }} className="w-full text-left px-3 py-2 text-sm hover:bg-bg-700 rounded-lg flex items-center gap-2">
+              <Icon name="Link" size={14} /> Copy Link
+            </button>
+            <div className="h-px bg-white/5 my-1" />
+            <button onClick={() => { handleDelete(contextMenu.file); setContextMenu(null); }} className="w-full text-left px-3 py-2 text-sm hover:bg-red-500/20 rounded-lg flex items-center gap-2 text-red-400">
+              <Icon name="Trash2" size={14} /> Delete
+            </button>
+          </div>
+        </>
+      )}
+
+      {/* New folder modal */}
+      {showNewFolder && (
+        <Modal onClose={() => setShowNewFolder(false)} title="Create New Folder">
+          <input
+            autoFocus
+            value={newFolderName}
+            onChange={e => setNewFolderName(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && handleCreateFolder()}
+            placeholder="Folder name"
+            className="w-full bg-bg-900/50 border border-white/10 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-accent-purple/50"
+          />
+          <div className="flex gap-2 mt-4">
+            <button onClick={() => setShowNewFolder(false)} className="flex-1 px-4 py-2 bg-bg-700 hover:bg-bg-600 rounded-lg text-sm">Cancel</button>
+            <button onClick={handleCreateFolder} className="flex-1 btn-primary text-white rounded-lg text-sm">Create</button>
+          </div>
+        </Modal>
+      )}
+
+      {/* Preview modal */}
+      {showPreview && selectedFile && (
+        <FilePreview file={selectedFile} onClose={() => setShowPreview(false)} onDownload={() => handleDownload(selectedFile)} user={user} />
+      )}
+    </div>
+  );
+};
+
+// ============================================================================
+// FILE PREVIEW
+// ============================================================================
+const FilePreview = ({ file, onClose, onDownload, user }) => {
+  const data = DemoDB.getFileContent(file.id);
+  const isImage = file.type?.startsWith('image/');
+  const isVideo = file.type?.startsWith('video/');
+  const isAudio = file.type?.startsWith('audio/');
+  const isPdf = file.type === 'application/pdf';
+  const isText = file.type?.startsWith('text/') || /\.(txt|md|json|js|ts|html|css)$/i.test(file.name);
+
+  const [textContent, setTextContent] = useState('');
+  useEffect(() => {
+    if (isText && data) {
+      try {
+        const base64 = data.split(',')[1];
+        setTextContent(atob(base64));
+      } catch {}
+    }
+  }, [data, isText]);
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="glass-strong rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col"
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="p-4 border-b border-white/5 flex items-center justify-between">
+          <div className="flex items-center gap-3 min-w-0">
+            {(() => { const fi = getFileIcon(file.type, file.name); return (
+              <div className={`w-9 h-9 rounded-lg ${fi.bg} flex items-center justify-center flex-shrink-0`}>
+                <Icon name={fi.icon} size={18} className={fi.color} />
+              </div>
+            ); })()}
+            <div className="min-w-0">
+              <p className="font-medium truncate">{file.name}</p>
+              <p className="text-xs text-gray-500">{formatBytes(file.size)} · {formatDate(file.createdAt)}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button onClick={onDownload} className="px-3 py-1.5 bg-bg-700 hover:bg-bg-600 rounded-lg text-sm flex items-center gap-2">
+              <Icon name="Download" size={14} /> Download
+            </button>
+            <button onClick={onClose} className="p-1.5 hover:bg-bg-700 rounded-lg">
+              <Icon name="X" size={18} />
+            </button>
+          </div>
+        </div>
+        <div className="flex-1 overflow-auto p-4 scrollbar">
+          {isImage && data && <img src={data} alt={file.name} className="max-w-full max-h-[70vh] mx-auto rounded-lg" />}
+          {isVideo && data && <video src={data} controls className="max-w-full max-h-[70vh] mx-auto rounded-lg" />}
+          {isAudio && data && <audio src={data} controls className="w-full" />}
+          {isPdf && data && (
+            <iframe src={data} className="w-full h-[70vh] rounded-lg bg-white" title={file.name} />
+          )}
+          {isText && (
+            <pre className="bg-bg-900/50 rounded-lg p-4 text-sm font-mono overflow-auto whitespace-pre-wrap">{textContent}</pre>
+          )}
+          {!isImage && !isVideo && !isAudio && !isPdf && !isText && (
+            <div className="text-center py-12">
+              <Icon name="File" size={48} className="mx-auto text-gray-500 mb-3" />
+              <p className="text-gray-400">Preview not available for this file type</p>
+              <button onClick={onDownload} className="mt-4 btn-primary text-white px-4 py-2 rounded-lg text-sm inline-flex items-center gap-2">
+                <Icon name="Download" size={14} /> Download to view
+              </button>
+            </div>
+          )}
+        </div>
+      </motion.div>
+    </div>
+  );
+};
+
+// ============================================================================
+// MODAL
+// ============================================================================
+const Modal = ({ children, onClose, title }) => (
+  <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      className="glass-strong rounded-2xl max-w-md w-full p-6"
+      onClick={e => e.stopPropagation()}
+    >
+      {title && <h2 className="text-lg font-semibold mb-4">{title}</h2>}
+      {children}
+    </motion.div>
+  </div>
+);
+
+// ============================================================================
+// NOTES
+// ============================================================================
+const NotesView = ({ user, notes, setNotes }) => {
+  const [selected, setSelected] = useState(null);
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('all');
+  const toast = useToast();
+  const autosaveRef = useRef(null);
+
+  const filteredNotes = useMemo(() => {
+    let list = [...notes];
+    if (filter === 'pinned') list = list.filter(n => n.pinned);
+    if (search) list = list.filter(n => 
+      n.title.toLowerCase().includes(search.toLowerCase()) ||
+      n.content?.toLowerCase().includes(search.toLowerCase()) ||
+      n.tags?.some(t => t.toLowerCase().includes(search.toLowerCase()))
+    );
+    list.sort((a, b) => {
+      if (a.pinned !== b.pinned) return b.pinned - a.pinned;
+      return b.updatedAt - a.updatedAt;
+    });
+    return list;
+  }, [notes, search, filter]);
+
+  const createNote = () => {
+    const newNote = {
+      id: 'n_' + Date.now(),
+      userId: user.id,
+      title: 'Untitled Note',
+      content: '',
+      tags: [],
+      pinned: false,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+    const updated = [newNote, ...notes];
+    setNotes(updated);
+    DemoDB.saveNotes(user.id, updated);
+    setSelected(newNote.id);
+    toast.show('Note created');
+  };
+
+  const updateNote = (id, changes) => {
+    const updated = notes.map(n => n.id === id ? { ...n, ...changes, updatedAt: Date.now() } : n);
+    setNotes(updated);
+    // Debounced save
+    clearTimeout(autosaveRef.current);
+    autosaveRef.current = setTimeout(() => {
+      DemoDB.saveNotes(user.id, updated);
+    }, 500);
+  };
+
+  const deleteNote = (id) => {
+    const updated = notes.filter(n => n.id !== id);
+    setNotes(updated);
+    DemoDB.saveNotes(user.id, updated);
+    if (selected === id) setSelected(null);
+    toast.show('Note deleted');
+  };
+
+  const selectedNote = notes.find(n => n.id === selected);
+  const wordCount = selectedNote?.content?.trim().split(/\s+/).filter(Boolean).length || 0;
+  const charCount = selectedNote?.content?.length || 0;
+
+  return (
+    <div className="flex gap-4 h-[calc(100vh-8rem)]">
+      {/* Sidebar */}
+      <div className="w-80 flex-shrink-0 glass rounded-2xl p-4 flex flex-col">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="font-semibold flex items-center gap-2">
+            <Icon name="FileText" size={18} className="text-accent-purple" />
+            Notes
+          </h2>
+          <button onClick={createNote} className="p-1.5 btn-primary rounded-lg text-white">
+            <Icon name="Plus" size={16} />
+          </button>
+        </div>
+        <div className="relative mb-3">
+          <Icon name="Search" size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+          <input
+            type="text"
+            placeholder="Search notes..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="w-full bg-bg-900/50 border border-white/5 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-accent-purple/50"
+          />
+        </div>
+        <div className="flex gap-1 mb-3">
+          <button onClick={() => setFilter('all')} className={`flex-1 py-1.5 text-xs rounded-lg ${filter === 'all' ? 'bg-bg-700 text-white' : 'text-gray-400'}`}>All</button>
+          <button onClick={() => setFilter('pinned')} className={`flex-1 py-1.5 text-xs rounded-lg ${filter === 'pinned' ? 'bg-bg-700 text-white' : 'text-gray-400'}`}>Pinned</button>
+        </div>
+        <div className="flex-1 overflow-y-auto scrollbar space-y-1">
+          {filteredNotes.length === 0 ? (
+            <div className="text-center py-8 text-gray-500 text-sm">
+              <Icon name="Inbox" size={28} className="mx-auto mb-2 opacity-50" />
+              No notes yet
+            </div>
+          ) : filteredNotes.map(n => (
+            <button
+              key={n.id}
+              onClick={() => setSelected(n.id)}
+              className={`w-full text-left p-3 rounded-lg transition-all ${
+                selected === n.id ? 'bg-accent-purple/10 border border-accent-purple/30' : 'hover:bg-bg-700/50'
+              }`}
+            >
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-sm font-medium truncate">{n.title}</p>
+                {n.pinned && <Icon name="Pin" size={10} className="text-accent-purple flex-shrink-0" />}
+              </div>
+              <p className="text-xs text-gray-500 truncate">{n.content?.slice(0, 50) || 'Empty note'}</p>
+              <p className="text-[10px] text-gray-600 mt-1">{formatDate(n.updatedAt)}</p>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Editor */}
+      <div className="flex-1 glass rounded-2xl p-6 flex flex-col min-w-0">
+        {selectedNote ? (
+          <>
+            <div className="flex items-center justify-between mb-4">
+              <input
+                value={selectedNote.title}
+                onChange={e => updateNote(selectedNote.id, { title: e.target.value })}
+                className="text-2xl font-bold bg-transparent focus:outline-none flex-1 min-w-0"
+                placeholder="Note title"
+              />
+              <div className="flex items-center gap-1 ml-2">
+                <button
+                  onClick={() => updateNote(selectedNote.id, { pinned: !selectedNote.pinned })}
+                  className={`p-2 rounded-lg transition-colors ${selectedNote.pinned ? 'bg-accent-purple/20 text-accent-purple' : 'hover:bg-bg-700 text-gray-400'}`}
+                  title="Pin"
+                >
+                  <Icon name="Pin" size={16} />
+                </button>
+                <button onClick={() => deleteNote(selectedNote.id)} className="p-2 hover:bg-red-500/20 rounded-lg text-red-400" title="Delete">
+                  <Icon name="Trash2" size={16} />
+                </button>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 mb-3 flex-wrap">
+              <Icon name="Tag" size={12} className="text-gray-500" />
+              {(selectedNote.tags || []).map(t => (
+                <span key={t} className="text-xs bg-accent-purple/10 text-accent-purple px-2 py-0.5 rounded-full">{t}</span>
+              ))}
+              <input
+                placeholder="Add tag..."
+                className="text-xs bg-transparent focus:outline-none w-20"
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && e.target.value.trim()) {
+                    const tag = e.target.value.trim();
+                    if (!selectedNote.tags?.includes(tag)) {
+                      updateNote(selectedNote.id, { tags: [...(selectedNote.tags || []), tag] });
+                    }
+                    e.target.value = '';
+                  }
+                }}
+              />
+            </div>
+            <textarea
+              value={selectedNote.content}
+              onChange={e => updateNote(selectedNote.id, { content: e.target.value })}
+              placeholder="Start writing... (Markdown supported)"
+              className="flex-1 bg-transparent resize-none focus:outline-none text-sm leading-relaxed scrollbar"
+            />
+            <div className="flex items-center justify-between pt-3 border-t border-white/5 text-xs text-gray-500">
+              <div className="flex items-center gap-3">
+                <span>{wordCount} words</span>
+                <span>{charCount} chars</span>
+                <span className="flex items-center gap-1">
+                  <Icon name="Check" size={10} className="text-green-400" />
+                  Saved
+                </span>
+              </div>
+              <span>Edited {formatDate(selectedNote.updatedAt)}</span>
+            </div>
+          </>
+        ) : (
+          <div className="flex-1 flex items-center justify-center text-center">
+            <div>
+              <Icon name="PenLine" size={48} className="mx-auto text-gray-600 mb-3" />
+              <p className="text-gray-400 mb-2">Select a note or create a new one</p>
+              <button onClick={createNote} className="btn-primary text-white px-4 py-2 rounded-lg text-sm inline-flex items-center gap-2">
+                <Icon name="Plus" size={14} /> New Note
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
+// CALCULATOR
+// ============================================================================
+const Calculator = () => {
+  const [display, setDisplay] = useState('0');
+  const [prev, setPrev] = useState(null);
+  const [op, setOp] = useState(null);
+  const [waiting, setWaiting] = useState(false);
+  const [history, setHistory] = useState([]);
+
+  const inputDigit = (d) => {
+    if (waiting) {
+      setDisplay(String(d));
+      setWaiting(false);
+    } else {
+      setDisplay(display === '0' ? String(d) : display + d);
+    }
+  };
+
+  const inputDot = () => {
+    if (waiting) { setDisplay('0.'); setWaiting(false); return; }
+    if (!display.includes('.')) setDisplay(display + '.');
+  };
+
+  const clear = () => { setDisplay('0'); setPrev(null); setOp(null); setWaiting(false); };
+
+  const performOp = (nextOp) => {
+    const val = parseFloat(display);
+    if (prev === null) {
+      setPrev(val);
+    } else if (op) {
+      const result = calculate(prev, val, op);
+      setDisplay(String(result));
+      setPrev(result);
+    }
+    setWaiting(true);
+    setOp(nextOp);
+  };
+
+  const calculate = (a, b, o) => {
+    switch (o) {
+      case '+': return a + b;
+      case '-': return a - b;
+      case '*': return a * b;
+      case '/': return b === 0 ? 0 : a / b;
+      case '%': return a * (b / 100);
+      default: return b;
+    }
+  };
+
+  const equals = () => {
+    const val = parseFloat(display);
+    if (prev !== null && op) {
+      const result = calculate(prev, val, op);
+      setHistory(h => [{ expr: `${prev} ${op} ${val}`, result }, ...h].slice(0, 10));
+      setDisplay(String(result));
+      setPrev(null);
+      setOp(null);
+      setWaiting(true);
+    }
+  };
+
+  const percent = () => {
+    setDisplay(String(parseFloat(display) / 100));
+  };
+
+  const toggleSign = () => {
+    setDisplay(String(parseFloat(display) * -1));
+  };
+
+  const buttons = [
+    { label: 'C', type: 'func', action: clear },
+    { label: '±', type: 'func', action: toggleSign },
+    { label: '%', type: 'func', action: percent },
+    { label: '÷', type: 'op', action: () => performOp('/') },
+    { label: '7', type: 'num', action: () => inputDigit(7) },
+    { label: '8', type: 'num', action: () => inputDigit(8) },
+    { label: '9', type: 'num', action: () => inputDigit(9) },
+    { label: '×', type: 'op', action: () => performOp('*') },
+    { label: '4', type: 'num', action: () => inputDigit(4) },
+    { label: '5', type: 'num', action: () => inputDigit(5) },
+    { label: '6', type: 'num', action: () => inputDigit(6) },
+    { label: '−', type: 'op', action: () => performOp('-') },
+    { label: '1', type: 'num', action: () => inputDigit(1) },
+    { label: '2', type: 'num', action: () => inputDigit(2) },
+    { label: '3', type: 'num', action: () => inputDigit(3) },
+    { label: '+', type: 'op', action: () => performOp('+') },
+    { label: '0', type: 'num', wide: true, action: () => inputDigit(0) },
+    { label: '.', type: 'num', action: inputDot },
+    { label: '=', type: 'equals', action: equals },
+  ];
+
+  return (
+    <div className="max-w-4xl mx-auto">
+      <h1 className="text-2xl font-bold mb-6 flex items-center gap-2">
+        <Icon name="Calculator" size={24} className="text-accent-purple" />
+        Calculator
+      </h1>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 glass rounded-2xl p-6">
+          {/* Display */}
+          <div className="bg-bg-900/50 rounded-xl p-6 mb-4">
+            {prev !== null && op && (
+              <p className="text-xs text-gray-500 text-right mb-1">{prev} {op}</p>
+            )}
+            <p className="text-4xl font-bold text-right truncate font-mono neon-text">{display}</p>
+          </div>
+          {/* Buttons */}
+          <div className="grid grid-cols-4 gap-2">
+            {buttons.map((b, i) => (
+              <button
+                key={i}
+                onClick={b.action}
+                className={`${b.wide ? 'col-span-2' : ''} py-4 rounded-xl font-medium text-lg transition-all ${
+                  b.type === 'func' ? 'bg-bg-700 hover:bg-bg-600 text-gray-300' :
+                  b.type === 'op' ? 'bg-accent-purple/20 hover:bg-accent-purple/30 text-accent-purple' :
+                  b.type === 'equals' ? 'btn-primary text-white' :
+                  'bg-bg-800 hover:bg-bg-700 text-white'
+                }`}
+              >
+                {b.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* History */}
+        <div className="glass rounded-2xl p-6">
+          <h3 className="font-semibold mb-4 flex items-center gap-2">
+            <Icon name="History" size={18} className="text-accent-cyan" />
+            History
+          </h3>
+          {history.length === 0 ? (
+            <p className="text-sm text-gray-500 text-center py-8">No calculations yet</p>
+          ) : (
+            <div className="space-y-2">
+              {history.map((h, i) => (
+                <div key={i} className="p-3 bg-bg-900/50 rounded-lg">
+                  <p className="text-xs text-gray-500">{h.expr}</p>
+                  <p className="text-lg font-mono font-semibold neon-text">= {h.result}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
+// COMMUNITY LIBRARY (Public Files)
+// ============================================================================
+const CommunityLibrary = () => {
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('all');
+  const [previewFile, setPreviewFile] = useState(null);
+  const toast = useToast();
+
+  const allPublicFiles = useMemo(() => {
+    const users = DemoDB.getUsers();
+    const all = [];
+    users.forEach(u => {
+      const files = DemoDB.getFiles(u.id).filter(f => f.isPublic && !f.trashed);
+      files.forEach(f => all.push({ ...f, ownerName: u.name, ownerEmail: u.email }));
+    });
+    return all;
+  }, []);
+
+  const categories = [
+    { id: 'all', label: 'All', icon: 'Globe' },
+    { id: 'documents', label: 'Documents', icon: 'FileText' },
+    { id: 'educational', label: 'Educational', icon: 'GraduationCap' },
+    { id: 'programming', label: 'Programming', icon: 'Code' },
+    { id: 'templates', label: 'Templates', icon: 'Layout' },
+    { id: 'presentations', label: 'Presentations', icon: 'Presentation' },
+    { id: 'images', label: 'Images', icon: 'Image' },
+    { id: 'other', label: 'Other', icon: 'Folder' },
+  ];
+
+  const categorizeFile = (f) => {
+    const ext = f.name.split('.').pop().toLowerCase();
+    const name = f.name.toLowerCase();
+    if (['pdf','doc','docx','txt','md'].includes(ext)) return 'documents';
+    if (['ppt','pptx'].includes(ext)) return 'presentations';
+    if (['png','jpg','jpeg','gif','svg'].includes(ext)) return 'images';
+    if (['js','ts','html','css','json','py','java','cpp'].includes(ext)) return 'programming';
+    if (name.includes('template')) return 'templates';
+    if (name.includes('course') || name.includes('lesson') || name.includes('study')) return 'educational';
+    return 'other';
+  };
+
+  const filtered = useMemo(() => {
+    let list = allPublicFiles;
+    if (category !== 'all') list = list.filter(f => categorizeFile(f) === category);
+    if (search) list = list.filter(f => f.name.toLowerCase().includes(search.toLowerCase()));
+    return list.sort((a, b) => b.createdAt - a.createdAt);
+  }, [allPublicFiles, category, search]);
+
+  const handleDownload = (file) => {
+    const data = DemoDB.getFileContent(file.id);
+    if (!data) { toast.show('File not available', 'error'); return; }
+    const a = document.createElement('a');
+    a.href = data;
+    a.download = file.name;
+    a.click();
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold flex items-center gap-2 mb-1">
+          <Icon name="Library" size={24} className="text-accent-purple" />
+          Community Library
+        </h1>
+        <p className="text-gray-400 text-sm">Discover resources shared by the community</p>
+      </div>
+
+      {/* Search */}
+      <div className="relative">
+        <Icon name="Search" size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
+        <input
+          type="text"
+          placeholder="Search public files..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          className="w-full glass border border-white/5 rounded-xl pl-12 pr-4 py-3 focus:outline-none focus:border-accent-purple/50"
+        />
+      </div>
+
+      {/* Categories */}
+      <div className="flex gap-2 overflow-x-auto scrollbar pb-2">
+        {categories.map(c => (
+          <button
+            key={c.id}
+            onClick={() => setCategory(c.id)}
+            className={`px-4 py-2 rounded-lg text-sm flex items-center gap-2 whitespace-nowrap transition-all ${
+              category === c.id ? 'btn-primary text-white' : 'glass hover:bg-bg-700'
+            }`}
+          >
+            <Icon name={c.icon} size={14} />
+            {c.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Results */}
+      {filtered.length === 0 ? (
+        <div className="glass rounded-2xl p-12 text-center">
+          <Icon name="Inbox" size={48} className="mx-auto text-gray-600 mb-3" />
+          <p className="text-gray-400">No public files found</p>
+          <p className="text-xs text-gray-500 mt-1">Files shared by the community will appear here</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {filtered.map(f => {
+            const fi = getFileIcon(f.type, f.name);
+            return (
+              <motion.div
+                key={f.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="glass rounded-2xl p-4 card-hover"
+              >
+                <div className={`aspect-video rounded-lg ${fi.bg} flex items-center justify-center mb-3`}>
+                  <Icon name={fi.icon} size={40} className={fi.color} />
+                </div>
+                <p className="font-medium text-sm truncate mb-1">{f.name}</p>
+                <p className="text-xs text-gray-500 mb-3">by {f.ownerName} · {formatDate(f.createdAt)}</p>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-gray-400">{formatBytes(f.size)}</span>
+                  <div className="flex gap-1">
+                    <button onClick={() => setPreviewFile(f)} className="p-1.5 hover:bg-bg-700 rounded" title="Preview">
+                      <Icon name="Eye" size={14} />
+                    </button>
+                    <button onClick={() => handleDownload(f)} className="p-1.5 hover:bg-bg-700 rounded" title="Download">
+                      <Icon name="Download" size={14} />
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      )}
+
+      {previewFile && (
+        <FilePreview
+          file={previewFile}
+          onClose={() => setPreviewFile(null)}
+          onDownload={() => handleDownload(previewFile)}
+        />
+      )}
+    </div>
+  );
+};
+
+// ============================================================================
+// SHARED FILES (User's own shared)
+// ============================================================================
+const SharedFiles = ({ user, files, setFiles }) => {
+  const toast = useToast();
+  const shared = files.filter(f => f.isPublic && !f.trashed);
+
+  const togglePublic = (file) => {
+    const updated = files.map(f => f.id === file.id ? { ...f, isPublic: !f.isPublic } : f);
+    setFiles(updated);
+    DemoDB.saveFiles(user.id, updated);
+  };
+
+  const copyLink = (file) => {
+    const link = generateShareLink(file.id);
+    navigator.clipboard?.writeText(link);
+    toast.show('Link copied');
+  };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-2xl font-bold flex items-center gap-2 mb-1">
+          <Icon name="Share2" size={24} className="text-accent-cyan" />
+          Shared Files
+        </h1>
+        <p className="text-gray-400 text-sm">Files you've shared publicly</p>
+      </div>
+
+      {shared.length === 0 ? (
+        <div className="glass rounded-2xl p-12 text-center">
+          <Icon name="Share2" size={48} className="mx-auto text-gray-600 mb-3" />
+          <p className="text-gray-400 mb-1">No shared files yet</p>
+          <p className="text-xs text-gray-500">Right-click a file in My Files and select "Make Public" to share it</p>
+        </div>
+      ) : (
+        <div className="glass rounded-2xl overflow-hidden">
+          <table className="w-full">
+            <thead className="bg-bg-900/50">
+              <tr className="text-xs text-gray-400">
+                <th className="text-left p-3 font-medium">Name</th>
+                <th className="text-left p-3 font-medium hidden sm:table-cell">Size</th>
+                <th className="text-left p-3 font-medium hidden md:table-cell">Shared</th>
+                <th className="text-right p-3 font-medium">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shared.map(f => {
+                const fi = getFileIcon(f.type, f.name);
+                return (
+                  <tr key={f.id} className="border-t border-white/5 hover:bg-bg-700/30">
+                    <td className="p-3">
+                      <div className="flex items-center gap-2">
+                        <div className={`w-8 h-8 rounded ${fi.bg} flex items-center justify-center`}>
+                          <Icon name={fi.icon} size={14} className={fi.color} />
+                        </div>
+                        <span className="text-sm truncate">{f.name}</span>
+                      </div>
+                    </td>
+                    <td className="p-3 text-sm text-gray-400 hidden sm:table-cell">{formatBytes(f.size)}</td>
+                    <td className="p-3 text-sm text-gray-400 hidden md:table-cell">{formatDate(f.createdAt)}</td>
+                    <td className="p-3">
+                      <div className="flex items-center gap-1 justify-end">
+                        <button onClick={() => copyLink(f)} className="p-1.5 hover:bg-bg-600 rounded" title="Copy link">
+                          <Icon name="Link" size={14} />
+                        </button>
+                        <button onClick={() => togglePublic(f)} className="p-1.5 hover:bg-red-500/20 rounded text-red-400" title="Make private">
+                          <Icon name="EyeOff" size={14} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ============================================================================
+// RECENT / STARRED / TRASH
+// ============================================================================
+const RecentView = ({ user, files, setFiles }) => {
+  const recent = [...files].filter(f => !f.trashed).sort((a, b) => (b.openedAt || b.createdAt) - (a.openedAt || a.createdAt)).slice(0, 50);
+  return (
+    <div className="space-y-4">
+      <h1 className="text-2xl font-bold flex items-center gap-2">
+        <Icon name="Clock" size={24} className="text-accent-purple" />
+        Recent Files
+      </h1>
+      <FileList files={recent} filesAll={files} setFiles={setFiles} userId={user.id} />
+    </div>
+  );
+};
+
+const StarredView = ({ user, files, setFiles }) => {
+  const starred = files.filter(f => f.starred && !f.trashed);
+  return (
+    <div className="space-y-4">
+      <h1 className="text-2xl font-bold flex items-center gap-2">
+        <Icon name="Star" size={24} className="text-yellow-400" />
+        Starred Files
+      </h1>
+      <FileList files={starred} filesAll={files} setFiles={setFiles} userId={user.id} />
+    </div>
+  );
+};
+
+const TrashView = ({ user, files, setFiles }) => {
+  const toast = useToast();
+  const trashed = files.filter(f => f.trashed);
+
+  const restore = (file) => {
+    const updated = files.map(f => f.id === file.id ? { ...f, trashed: false, trashedAt: null } : f);
+    setFiles(updated);
+    DemoDB.saveFiles(user.id, updated);
+    toast.show('File restored');
+  };
+
+  const permDelete = (file) => {
+    const updated = files.filter(f => f.id !== file.id);
+    setFiles(updated);
+    DemoDB.saveFiles(user.id, updated);
+    DemoDB.remove('filecontent_' + file.id);
+    toast.show('File permanently deleted');
+  };
+
+  const emptyTrash = () => {
+    const updated = files.filter(f => !f.trashed);
+    setFiles(updated);
+    DemoDB.saveFiles(user.id, updated);
+    trashed.forEach(f => DemoDB.remove('filecontent_' + f.id));
+    toast.show('Trash emptied');
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold flex items-center gap-2">
+          <Icon name="Trash2" size={24} className="text-red-400" />
+          Trash
+        </h1>
+        {trashed.length > 0 && (
+          <button onClick={emptyTrash} className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded-lg text-sm">
+            Empty Trash
+          </button>
+        )}
+      </div>
+      {trashed.length === 0 ? (
+        <div className="glass rounded-2xl p-12 text-center">
+          <Icon name="Trash2" size={48} className="mx-auto text-gray-600 mb-3" />
+          <p className="text-gray-400">Trash is empty</p>
+        </div>
+      ) : (
+        <div className="glass rounded-2xl overflow-hidden">
+          {trashed.map(f => {
+            const fi = getFileIcon(f.type, f.name);
+            return (
+              <div key={f.id} className="flex items-center gap-3 p-3 border-b border-white/5 last:border-0">
+                <div className={`w-9 h-9 rounded-lg ${fi.bg} flex items-center justify-center`}>
+                  <Icon name={fi.icon} size={16} className={fi.color} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm truncate">{f.name}</p>
+                  <p className="text-xs text-gray-500">Deleted {formatDate(f.trashedAt)}</p>
+                </div>
+                <button onClick={() => restore(f)} className="p-1.5 hover:bg-bg-600 rounded" title="Restore">
+                  <Icon name="Undo2" size={14} />
+                </button>
+                <button onClick={() => permDelete(f)} className="p-1.5 hover:bg-red-500/20 rounded text-red-400" title="Delete permanently">
+                  <Icon name="X" size={14} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
+const FileList = ({ files, filesAll, setFiles, userId }) => {
+  if (files.length === 0) {
+    return (
+      <div className="glass rounded-2xl p-12 text-center">
+        <Icon name="Inbox" size={48} className="mx-auto text-gray-600 mb-3" />
+        <p className="text-gray-400">No files here</p>
+      </div>
+    );
+  }
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+      {files.map(f => {
+        const fi = getFileIcon(f.type, f.name);
+        return (
+          <div key={f.id} className="glass rounded-xl p-3 card-hover">
+            <div className={`aspect-square rounded-lg ${fi.bg} flex items-center justify-center mb-2`}>
+              <Icon name={fi.icon} size={32} className={fi.color} />
+            </div>
+            <p className="text-xs font-medium truncate">{f.name}</p>
+            <p className="text-[10px] text-gray-500">{formatBytes(f.size)}</p>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+// ============================================================================
+// SETTINGS
+// ============================================================================
+const SettingsView = ({ user, setUser, files, onLogout }) => {
+  const [name, setName] = useState(user.name);
+  const [email, setEmail] = useState(user.email);
+  const toast = useToast();
+
+  const totalSize = files.reduce((s, f) => s + (f.size || 0), 0);
+  const maxStorage = 5 * 1024 * 1024 * 1024;
+
+  const saveProfile = () => {
+    const users = DemoDB.getUsers();
+    const updated = users.map(u => u.id === user.id ? { ...u, name, email } : u);
+    DemoDB.saveUsers(updated);
+    setUser({ ...user, name, email });
+    toast.show('Profile updated');
+  };
+
+  return (
+    <div className="max-w-3xl space-y-6">
+      <h1 className="text-2xl font-bold flex items-center gap-2">
+        <Icon name="Settings" size={24} className="text-accent-purple" />
+        Settings
+      </h1>
+
+      {/* Profile */}
+      <div className="glass rounded-2xl p-6">
+        <h2 className="font-semibold mb-4 flex items-center gap-2">
+          <Icon name="User" size={18} />
+          Profile
+        </h2>
+        <div className="flex items-center gap-4 mb-4">
+          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-accent-purple to-accent-cyan flex items-center justify-center text-white text-2xl font-bold">
+            {name[0]?.toUpperCase()}
+          </div>
+          <div>
+            <p className="font-medium">{name}</p>
+            <p className="text-sm text-gray-400">{email}</p>
+          </div>
+        </div>
+        <div className="space-y-3">
+          <div>
+            <label className="block text-xs text-gray-400 mb-1">Name</label>
+            <input value={name} onChange={e => setName(e.target.value)} className="w-full bg-bg-900/50 border border-white/5 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent-purple/50" />
+          </div>
+          <div>
+            <label className="block text-xs text-gray-400 mb-1">Email</label>
+            <input value={email} onChange={e => setEmail(e.target.value)} className="w-full bg-bg-900/50 border border-white/5 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent-purple/50" />
+          </div>
+          <button onClick={saveProfile} className="btn-primary text-white px-4 py-2 rounded-lg text-sm">Save Changes</button>
+        </div>
+      </div>
+
+      {/* Storage */}
+      <div className="glass rounded-2xl p-6">
+        <h2 className="font-semibold mb-4 flex items-center gap-2">
+          <Icon name="HardDrive" size={18} />
+          Storage
+        </h2>
+        <div className="h-2 bg-bg-900 rounded-full overflow-hidden mb-2">
+          <div className="h-full bg-gradient-to-r from-accent-purple to-accent-cyan" style={{width: `${(totalSize/maxStorage)*100}%`}} />
+        </div>
+        <p className="text-sm text-gray-400">{formatBytes(totalSize)} of {formatBytes(maxStorage)} used</p>
+      </div>
+
+      {/* Privacy */}
+      <div className="glass rounded-2xl p-6">
+        <h2 className="font-semibold mb-4 flex items-center gap-2">
+          <Icon name="Shield" size={18} />
+          Privacy
+        </h2>
+        <p className="text-sm text-gray-400 mb-3">Your private files are only visible to you. Files you explicitly mark as public will appear in the Community Library.</p>
+        <div className="flex items-center justify-between p-3 bg-bg-900/50 rounded-lg">
+          <div>
+            <p className="text-sm font-medium">Allow public sharing</p>
+            <p className="text-xs text-gray-500">Enable the ability to share files publicly</p>
+          </div>
+          <div className="w-10 h-6 bg-accent-purple rounded-full relative">
+            <div className="absolute right-0.5 top-0.5 w-5 h-5 bg-white rounded-full" />
+          </div>
+        </div>
+      </div>
+
+      {/* Account */}
+      <div className="glass rounded-2xl p-6">
+        <h2 className="font-semibold mb-4 flex items-center gap-2">
+          <Icon name="LogOut" size={18} />
+          Account
+        </h2>
+        <button onClick={onLogout} className="px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded-lg text-sm">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
+// SEARCH
+// ============================================================================
+const GlobalSearch = ({ files, folders, notes, setCurrent }) => {
+  const [query, setQuery] = useState('');
+  if (!query) return null;
+  const q = query.toLowerCase();
+  const matchedFiles = files.filter(f => !f.trashed && f.name.toLowerCase().includes(q)).slice(0, 5);
+  const matchedFolders = folders.filter(f => f.name.toLowerCase().includes(q)).slice(0, 5);
+  const matchedNotes = notes.filter(n => n.title.toLowerCase().includes(q) || n.content?.toLowerCase().includes(q)).slice(0, 5);
+  const total = matchedFiles.length + matchedFolders.length + matchedNotes.length;
+
+  return (
+    <div className="glass rounded-2xl p-4 mb-4">
+      <p className="text-xs text-gray-400 mb-3">{total} result{total !== 1 ? 's' : ''} for "{query}"</p>
+      <div className="space-y-3">
+        {matchedFolders.length > 0 && (
+          <div>
+            <p className="text-xs font-semibold text-gray-400 mb-1">FOLDERS</p>
+            {matchedFolders.map(f => (
+              <button key={f.id} onClick={() => { setCurrent('files'); }} className="w-full flex items-center gap-2 p-2 hover:bg-bg-700 rounded-lg text-left">
+                <Icon name="Folder" size={16} className="text-accent-purple" />
+                <span className="text-sm">{f.name}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {matchedFiles.length > 0 && (
+          <div>
+            <p className="text-xs font-semibold text-gray-400 mb-1">FILES</p>
+            {matchedFiles.map(f => {
+              const fi = getFileIcon(f.type, f.name);
+              return (
+                <div key={f.id} className="flex items-center gap-2 p-2 hover:bg-bg-700 rounded-lg">
+                  <Icon name={fi.icon} size={16} className={fi.color} />
+                  <span className="text-sm truncate">{f.name}</span>
+                  <span className="text-xs text-gray-500 ml-auto">{formatBytes(f.size)}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {matchedNotes.length > 0 && (
+          <div>
+            <p className="text-xs font-semibold text-gray-400 mb-1">NOTES</p>
+            {matchedNotes.map(n => (
+              <button key={n.id} onClick={() => setCurrent('notes')} className="w-full flex items-center gap-2 p-2 hover:bg-bg-700 rounded-lg text-left">
+                <Icon name="FileText" size={16} className="text-accent-cyan" />
+                <span className="text-sm truncate">{n.title}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
+// MAIN APP
+// ============================================================================
+const App = () => {
+  const [user, setUser] = useState(null);
+  const [current, setCurrent] = useState('dashboard');
+  const [files, setFiles] = useState([]);
+  const [folders, setFolders] = useState([]);
+  const [notes, setNotes] = useState([]);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+  const [search, setSearch] = useState('');
+
+  // Load user session
+  useEffect(() => {
+    const session = DemoDB.get('session');
+    if (session) {
+      const u = DemoDB.findUser(session.email);
+      if (u) setUser(u);
+    }
+  }, []);
+
+  // Load data when user logs in
+  useEffect(() => {
+    if (user) {
+      setFiles(DemoDB.getFiles(user.id));
+      setFolders(DemoDB.getFolders(user.id));
+      setNotes(DemoDB.getNotes(user.id));
+      DemoDB.set('session', { email: user.email });
+    }
+  }, [user?.id]);
+
+  const handleAuth = (u) => {
+    setUser(u);
+    setCurrent('dashboard');
+  };
+
+  const handleLogout = () => {
+    DemoDB.remove('session');
+    setUser(null);
+    setFiles([]);
+    setFolders([]);
+    setNotes([]);
+  };
+
+  if (!user) {
+    return (
+      <ToastProvider>
+        <AuthScreen onAuth={handleAuth} />
+      </ToastProvider>
+    );
+  }
+
+  return (
+    <ToastProvider>
+      <div className="flex min-h-screen bg-bg-950 bg-grid">
+        <Sidebar
+          current={current}
+          setCurrent={setCurrent}
+          user={user}
+          onLogout={handleLogout}
+          collapsed={sidebarCollapsed}
+          setCollapsed={setSidebarCollapsed}
+        />
+        
+        <main className="flex-1 min-w-0">
+          {/* Top bar */}
+          <div className="sticky top-0 z-20 glass-strong border-b border-white/5 px-4 lg:px-6 py-3 flex items-center gap-3">
+            <button
+              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+              className="p-2 hover:bg-bg-700 rounded-lg"
+            >
+              <Icon name="Menu" size={20} />
+            </button>
+            <div className="relative flex-1 max-w-xl">
+              <Icon name="Search" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+              <input
+                type="text"
+                placeholder="Search everything..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                className="w-full bg-bg-900/50 border border-white/5 rounded-lg pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-accent-purple/50"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <button className="p-2 hover:bg-bg-700 rounded-lg hidden sm:block" title="Notifications">
+                <Icon name="Bell" size={18} />
+              </button>
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-accent-purple to-accent-cyan flex items-center justify-center text-white text-sm font-semibold">
+                {user.name?.[0]?.toUpperCase()}
+              </div>
+            </div>
+          </div>
+
+          {/* Content */}
+          <div className="p-4 lg:p-6 max-w-[1600px] mx-auto">
+            {search && (
+              <GlobalSearch files={files} folders={folders} notes={notes} setCurrent={setCurrent} />
+            )}
+            
+            {!search && (
+              <>
+                {current === 'dashboard' && <Dashboard user={user} setCurrent={setCurrent} files={files} folders={folders} notes={notes} />}
+                {current === 'files' && <FileManager user={user} files={files} setFiles={setFiles} folders={folders} setFolders={setFolders} />}
+                {current === 'folders' && <FoldersView user={user} folders={folders} setFolders={setFolders} files={files} setFiles={setFiles} />}
+                {current === 'shared' && <SharedFiles user={user} files={files} setFiles={setFiles} />}
+                {current === 'community' && <CommunityLibrary />}
+                {current === 'recent' && <RecentView user={user} files={files} setFiles={setFiles} />}
+                {current === 'starred' && <StarredView user={user} files={files} setFiles={setFiles} />}
+                {current === 'notes' && <NotesView user={user} notes={notes} setNotes={setNotes} />}
+                {current === 'calculator' && <Calculator />}
+                {current === 'trash' && <TrashView user={user} files={files} setFiles={setFiles} />}
+                {current === 'settings' && <SettingsView user={user} setUser={setUser} files={files} onLogout={handleLogout} />}
+              </>
+            )}
+          </div>
+        </main>
+      </div>
+    </ToastProvider>
+  );
+};
+
+// ============================================================================
+// FOLDERS VIEW
+// ============================================================================
+const FoldersView = ({ user, folders, setFolders, files, setFiles }) => {
+  const [showNew, setShowNew] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [selectedFolder, setSelectedFolder] = useState(null);
+  const toast = useToast();
+
+  const createFolder = (parentId = null) => {
+    if (!newName.trim()) return;
+    const f = {
+      id: 'fld_' + Date.now(),
+      userId: user.id,
+      name: newName,
+      parentId,
+      color: '#8b5cf6',
+      createdAt: Date.now(),
+    };
+    const updated = [...folders, f];
+    setFolders(updated);
+    DemoDB.saveFolders(user.id, updated);
+    setNewName('');
+    setShowNew(false);
+    toast.show('Folder created');
+  };
+
+  const deleteFolder = (id) => {
+    const updated = folders.filter(f => f.id !== id && f.parentId !== id);
+    setFolders(updated);
+    DemoDB.saveFolders(user.id, updated);
+    // Move files out
+    const updatedFiles = files.map(f => f.folderId === id ? { ...f, folderId: null } : f);
+    setFiles(updatedFiles);
+    DemoDB.saveFiles(user.id, updatedFiles);
+    toast.show('Folder deleted');
+  };
+
+  const renameFolder = (id, name) => {
+    const updated = folders.map(f => f.id === id ? { ...f, name } : f);
+    setFolders(updated);
+    DemoDB.saveFolders(user.id, updated);
+  };
+
+  const rootFolders = folders.filter(f => !f.parentId);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold flex items-center gap-2">
+          <Icon name="Folder" size={24} className="text-accent-cyan" />
+          My Folders
+        </h1>
+        <button onClick={() => setShowNew(true)} className="btn-primary text-white px-4 py-2 rounded-lg text-sm flex items-center gap-2">
+          <Icon name="Plus" size={16} /> New Folder
+        </button>
+      </div>
+
+      {rootFolders.length === 0 ? (
+        <div className="glass rounded-2xl p-12 text-center">
+          <Icon name="FolderPlus" size={48} className="mx-auto text-gray-600 mb-3" />
+          <p className="text-gray-400 mb-1">No folders yet</p>
+          <p className="text-xs text-gray-500">Create a folder to organize your files</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          {rootFolders.map(f => {
+            const count = files.filter(x => x.folderId === f.id && !x.trashed).length;
+            return (
+              <div key={f.id} className="glass rounded-2xl p-4 card-hover group relative">
+                <button onClick={() => setSelectedFolder(f)} className="w-full text-left">
+                  <div className="w-14 h-14 rounded-xl flex items-center justify-center mb-3" style={{background: `${f.color}20`}}>
+                    <Icon name="Folder" size={28} style={{color: f.color}} />
+                  </div>
+                  <p className="font-medium truncate">{f.name}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">{count} file{count !== 1 ? 's' : ''}</p>
+                </button>
+                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                  <button onClick={() => {
+                    const name = prompt('Rename folder:', f.name);
+                    if (name && name !== f.name) renameFolder(f.id, name);
+                  }} className="p-1 bg-bg-700 rounded hover:bg-bg-600">
+                    <Icon name="Pencil" size={12} />
+                  </button>
+                  <button onClick={() => deleteFolder(f.id)} className="p-1 bg-red-500/20 rounded hover:bg-red-500/30 text-red-400">
+                    <Icon name="Trash2" size={12} />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {showNew && (
+        <Modal onClose={() => setShowNew(false)} title="Create Folder">
+          <input
+            autoFocus
+            value={newName}
+            onChange={e => setNewName(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && createFolder()}
+            placeholder="Folder name"
+            className="w-full bg-bg-900/50 border border-white/10 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-accent-purple/50"
+          />
+          <div className="flex gap-2 mt-4">
+            <button onClick={() => setShowNew(false)} className="flex-1 px-4 py-2 bg-bg-700 hover:bg-bg-600 rounded-lg text-sm">Cancel</button>
+            <button onClick={() => createFolder()} className="flex-1 btn-primary text-white rounded-lg text-sm">Create</button>
+          </div>
+        </Modal>
+      )}
+
+      {selectedFolder && (
+        <Modal onClose={() => setSelectedFolder(null)} title={selectedFolder.name}>
+          <FileManager user={user} files={files} setFiles={setFiles} folders={folders} setFolders={setFolders} initialFolder={selectedFolder.id} />
+        </Modal>
+      )}
+    </div>
+  );
+};
+
+// ============================================================================
+// RENDER
+// ============================================================================
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
